@@ -22,12 +22,20 @@ Per-project: `.opencode/agents/`
 
 ### Agent Options
 
-* Temperature
-* Max steps
-* Disable
-* Prompt
-* Model
-* Mode
+| 字段 | 说明 |
+|---|---|
+| `model` | 模型 ID |
+| `variant` | 模型变体（可选） |
+| `temperature` / `top_p` | 采样参数 |
+| `prompt` | 系统提示词 |
+| `steps` | 最大 agentic 迭代次数（v2；v1 的 `maxSteps` 已 deprecated） |
+| `disable` | 禁用该 agent |
+| `mode` | `primary` / `subagent` / `all` |
+| `permission` | 工具权限（v2；`tools` 已 deprecated） |
+| `hidden` | 在 @ 菜单中隐藏 subagent |
+| `color` | 颜色（十六进制或主题色） |
+
+> v2 中 `tools` 字段已 deprecated，改用 `permission`；`maxSteps` 也已 deprecated，改用 `steps`。
 
 ### Use cases
 

@@ -1,60 +1,84 @@
-#! /bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Get current date and time for backup filename
-dt=$(date +'%Y%m%d%H%m%S')
-PWD=$(dirname $(readlink -f $0))
+REPO_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+STAMP="$(date +%Y%m%d%H%M%S)"
+ASSUME_YES=false
 
-# Define paths
-OPENDOC_CONFIG_DIR="$HOME/.config/opencode"
-OPENDOC_CONFIG_FILE="$OPENDOC_CONFIG_DIR/config.json"
-GLOBAL_CONFIG_FILE="config.global.json"
-OPENDOC_GLOBAL_RULE=~/.config/opencode/AGENTS.md
-GLOBAL_RULE=AGENTS.global.md
-
-
-
-# 1. Create ~/.config/opencode directory if it doesn't exist
-if [ ! -d "$OPENDOC_CONFIG_DIR" ]; then
-    echo "Creating directory: $OPENDOC_CONFIG_DIR"
-    mkdir -p "$OPENDOC_CONFIG_DIR"
-fi
-
-if [ -h ${OPENDOC_CONFIG_DIR}/skills ]; then
-    rm -f ${OPENDOC_CONFIG_DIR}/skills
-fi
-ln -s ${PWD}/.agents/skills ${OPENDOC_CONFIG_DIR}/skills
-
-if [ -h ${OPENDOC_CONFIG_DIR}/commands ]; then
-    rm -f ${OPENDOC_CONFIG_DIR}/commands
-fi
-ln -s ${PWD}/opencode/commands ${OPENDOC_CONFIG_DIR}/commands
-
-echo "Starting OpenCode configuration script..."
-/bin/cp $OPENDOC_GLOBAL_RULE ${OPENDOC_GLOBAL_RULE}.${dt}.bak
-/bin/cp $GLOBAL_RULE  $OPENDOC_GLOBAL_RULE
-if [ -f "$OPENDOC_CONFIG_FILE" ]; then
-    # Check if there are any differences
-    if diff -q "$OPENDOC_CONFIG_FILE" "$GLOBAL_CONFIG_FILE" >/dev/null; then
-        echo "Your current config is identical to the global config. No update needed."
-        exit 0
-    else
-        # Backup existing config if it exists and there are differences
-        echo "Backing up existing config to: ${OPENDOC_CONFIG_FILE}.${dt}"
-        /bin/cp $OPENDOC_CONFIG_FILE ${OPENDOC_CONFIG_FILE}.${dt}.bak
-
-        echo "Differences between your current config and the global config:"
-        # `|| true` prevents the script from exiting if diff finds differences
-        diff -u "$OPENDOC_CONFIG_FILE" "$GLOBAL_CONFIG_FILE" || true
-
-        read -p "Overwrite your existing config with the global config? (y/N) " -n 1 -r
-        echo # Move to a new line after the prompt
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            echo "Configuration not updated. Keeping existing config."
+for arg in "$@"; do
+    case "$arg" in
+        -y|--yes)
+            ASSUME_YES=true
+            ;;
+        -h|--help)
+            echo "Usage: $0 [-y|--yes]"
             exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            exit 1
+            ;;
+    esac
+done
+
+mkdir -p "$CONFIG_DIR"
+
+link_path() {
+    local target="$1" link="$2"
+    if [ -L "$link" ]; then
+        rm -f "$link"
+    elif [ -e "$link" ]; then
+        echo "WARN: $link exists and is not a symlink; leaving it unchanged"
+        return 0
+    fi
+    ln -s "$target" "$link"
+    echo "linked $link -> $target"
+}
+
+link_path "$REPO_DIR/.agents/skills" "$CONFIG_DIR/skills"
+link_path "$REPO_DIR/opencode/commands" "$CONFIG_DIR/commands"
+
+# OpenCode v2 no longer reads the v1 config.json / tui.json files.
+for legacy in config.json tui.json; do
+    if [ -f "$CONFIG_DIR/$legacy" ]; then
+        echo "WARN: $CONFIG_DIR/$legacy is an OpenCode v1 file and is ignored by v2."
+        echo "      Move its settings into opencode.json (server) or cli.json (TUI), then delete it."
+    fi
+done
+
+deploy_file() {
+    local src="$1" dst="$2" label="$3" reply=""
+    if [ ! -f "$src" ]; then
+        echo "ERROR: template not found: $src" >&2
+        return 1
+    fi
+    if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+        echo "$label: already up to date"
+        return 0
+    fi
+    if [ -f "$dst" ]; then
+        cp "$dst" "$dst.$STAMP.bak"
+        echo "$label: backup -> $dst.$STAMP.bak"
+        echo "$label: diff (current -> template)"
+        diff -u "$dst" "$src" || true
+        if [ "$ASSUME_YES" != true ]; then
+            read -r -p "Overwrite $dst? (y/N) " reply || true
+            if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+                echo "$label: kept existing file"
+                return 0
+            fi
         fi
     fi
-fi
+    cp "$src" "$dst"
+    echo "$label: deployed -> $dst"
+}
 
-echo "Copying global config to: $OPENDOC_CONFIG_FILE"
-/bin/cp "$GLOBAL_CONFIG_FILE" "$OPENDOC_CONFIG_FILE"
-echo "OpenCode configuration updated successfully."
+deploy_file "$REPO_DIR/AGENTS.global.md" "$CONFIG_DIR/AGENTS.md" "AGENTS.md"
+deploy_file "$REPO_DIR/config.global.json" "$CONFIG_DIR/opencode.json" "opencode.json"
+deploy_file "$REPO_DIR/cli.global.json" "$CONFIG_DIR/cli.json" "cli.json"
+
+echo
+echo "Done. Verify with:"
+echo "  opencode debug config"
+echo "  opencode mcp list"
