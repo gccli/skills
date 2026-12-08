@@ -78,6 +78,13 @@ deploy_file "$REPO_DIR/AGENTS.global.md" "$CONFIG_DIR/AGENTS.md" "AGENTS.md"
 deploy_file "$REPO_DIR/config.global.json" "$CONFIG_DIR/opencode.json" "opencode.json"
 deploy_file "$REPO_DIR/cli.global.json" "$CONFIG_DIR/cli.json" "cli.json"
 
+# wiki-mcp URL is a token-bearing address and is read from a secret file.
+WIKI_SECRET="${HOME}/.secrets/wiki-mcp-url"
+if [ ! -f "$WIKI_SECRET" ]; then
+    echo "WARN: $WIKI_SECRET is missing; wiki-mcp will not connect."
+    echo "      Create it with the wiki MCP URL and chmod 600."
+fi
+
 echo
 echo "Done. Verify with:"
 echo "  opencode debug config"

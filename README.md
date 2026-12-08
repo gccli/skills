@@ -75,7 +75,9 @@ v2 将配置拆成两份：
 
 v1 的 `config.json` 和 `tui.json` 不再被读取；`plugin` 字段应改为 `plugins`，`autoupdate` 应改为 `update`。完整迁移过程见 [docs/opencode-v2-migration.md](./docs/opencode-v2-migration.md)。
 
-敏感信息不要写进模板，使用 `{env:CONTEXT7_API_KEY}` 或 `{file:~/.secrets/context7-key}`。
+当前全局配置包含 `wiki-mcp`、`context7` 和 `oh-my-openagent@5.1.84`，主题为 `gruvbox`。
+
+敏感信息不要写进模板：`context7` 用 `{env:CONTEXT7_API_KEY}`，`wiki-mcp` 的带 token URL 放在 `~/.secrets/wiki-mcp-url`（`600`），模板用 `{file:~/.secrets/wiki-mcp-url}`。
 
 ## 相关链接
 
@@ -86,6 +88,7 @@ v1 的 `config.json` 和 `tui.json` 不再被读取；`plugin` 字段应改为 `
 
 ## 更新日志
 
+- **2026-12-07**：清理 v1 会话/存储/日志/快照与 `opencode-ai@1.14.48` npx 缓存；npm 版 v2 卸载并切换到 standalone；主题改为 `gruvbox`；模板新增 `wiki-mcp`（secret 文件引用），保留 `context7` 与 `oh-my-openagent`；新增 [v1 残留清理记录](./docs/opencode-v2-migration.md#2026-12-07v1-残留清理与最终配置)
 - **2026-12-05**：完成 OpenCode v2 迁移；新增 `cli.global.json`；`config.sh` 改为部署 `opencode.json` + `cli.json`；新增 [v1 → v2 迁移记录](./docs/opencode-v2-migration.md)；移除模板中的硬编码 CONTEXT7 key，改用 `{env:CONTEXT7_API_KEY}`（旧 key 建议轮换）
 - **2025-04-29**：新增 10 个 Go 专项技能（concurrency、data-structures、error-handling、grpc、safety、samber-lo、stretchr-testify、structs-interfaces、troubleshooting、find-skills）；playwright-mcp 移至 OpenClaw 专属技能
 - **2025-04-27**：新增 golang-naming、golang-popular-libraries、playwright-mcp、rust-best-practices、gitcommit 技能；文档移至 docs/；新增 openclaw/、config.sh、skills-lock.json

@@ -6,6 +6,10 @@
   ],
   "mcp": {
     "servers": {
+      "wiki-mcp": {
+        "type": "remote",
+        "url": "{file:~/.secrets/wiki-mcp-url}"
+      },
       "context7": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
